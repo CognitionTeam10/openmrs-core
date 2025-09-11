@@ -8,8 +8,8 @@
 #	Copyright (C) OpenMRS Inc. OpenMRS is a registered trademark and the OpenMRS 
 #	graphic logo is a trademark of OpenMRS Inc.
 
-ARG DEV_JDK=eclipse-temurin-21
-ARG RUNTIME_JDK=jdk21-temurin
+ARG DEV_JDK=eclipse-temurin-24
+ARG RUNTIME_JDK=jdk24-temurin
 
 ### Compile Stage (platform-agnostic)
 FROM --platform=$BUILDPLATFORM maven:3.9-$DEV_JDK AS compile
@@ -105,9 +105,19 @@ ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/mvn-entrypoint.sh"]
 CMD ["/openmrs/startup-dev.sh"]
 
 ### Production Stage
-FROM tomcat:11-$RUNTIME_JDK
+FROM eclipse-temurin:24-jre
 
-RUN apt-get update && rm -rf /var/lib/apt/lists/* && rm -rf /usr/local/tomcat/webapps/*
+RUN apt-get update && apt-get install -y tar gzip curl && rm -rf /var/lib/apt/lists/*
+
+# Setup Tomcat for production
+ARG TOMCAT_VERSION=11.0.11
+ARG TOMCAT_SHA="a26b2269530fd2fc834e9b1544962f6524cf87925de43b05ad050e66b5eaa76a4ad754a2c5fc4f851baf75a0ea1b0ed8f51082300393a4c35d8c2da0d7c535bd"
+ARG TOMCAT_URL="https://www.apache.org/dyn/closer.cgi?action=download&filename=tomcat/tomcat-11/v${TOMCAT_VERSION}/bin/apache-tomcat-${TOMCAT_VERSION}.tar.gz"
+RUN curl -fL -o /tmp/apache-tomcat.tar.gz "$TOMCAT_URL" \
+    && echo "${TOMCAT_SHA}  /tmp/apache-tomcat.tar.gz" | sha512sum -c \
+    && mkdir -p /usr/local/tomcat && gzip -d /tmp/apache-tomcat.tar.gz  \
+    && tar -xvf /tmp/apache-tomcat.tar -C /usr/local/tomcat/ --strip-components=1 \
+    && rm -rf /tmp/apache-tomcat.tar.gz /usr/local/tomcat/webapps/*
 
 # Setup Tini
 ARG TARGETARCH
