@@ -1070,17 +1070,54 @@ public class OpenmrsUtil {
 	}
 	
 	/**
-	 * Checks whether the current JVM version is at least Java 8.
+	 * Checks whether the current JVM version is at least Java 24.
 	 * 
-	 * @throws APIException if the current JVM version is earlier than Java 8
+	 * @throws APIException if the current JVM version is earlier than Java 24
 	 */
 	public static void validateJavaVersion() {
-		// check whether the current JVM version is at least Java 8
-		if (System.getProperty("java.version").matches("1\\.[0-7]\\.(.*)")) {
+		String javaVersion = System.getProperty("java.version");
+		int majorVersion = parseJavaMajorVersion(javaVersion);
+		
+		if (majorVersion < 24) {
 			throw new APIException(
-				"OpenMRS " + OpenmrsConstants.OPENMRS_VERSION_SHORT + " requires Java 8 and above, but is running under " + 
-					System.getProperty("java.version"));
+				"OpenMRS " + OpenmrsConstants.OPENMRS_VERSION_SHORT + " requires Java 24 and above, but is running under " + 
+					javaVersion);
 		}
+	}
+	
+	/**
+	 * Parses the major version number from a Java version string.
+	 * Handles both legacy format (1.x.x) and modern format (9+).
+	 * 
+	 * @param javaVersion the Java version string from System.getProperty("java.version")
+	 * @return the major version number
+	 */
+	private static int parseJavaMajorVersion(String javaVersion) {
+		if (javaVersion == null || javaVersion.trim().isEmpty()) {
+			return 0;
+		}
+		
+		if (javaVersion.startsWith("1.")) {
+			String[] parts = javaVersion.split("\\.");
+			if (parts.length >= 2) {
+				try {
+					return Integer.parseInt(parts[1]);
+				} catch (NumberFormatException e) {
+					return 0;
+				}
+			}
+		}
+		
+		String[] parts = javaVersion.split("[.\\-_]");
+		if (parts.length > 0) {
+			try {
+				return Integer.parseInt(parts[0]);
+			} catch (NumberFormatException e) {
+				return 0;
+			}
+		}
+		
+		return 0;
 	}
 	
 	/**
