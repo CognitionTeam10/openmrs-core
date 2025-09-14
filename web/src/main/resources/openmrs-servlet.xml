@@ -101,6 +101,12 @@
 		<!-- makes annotations more important than default mappings -->
 		<property name="order"><value>98</value></property>
 	</bean>
+	
+	<!-- Additional RequestMappingHandlerMapping for proper validation error message resolution -->
+	<bean class="org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping">
+		<!-- Ensure proper error message resolution for UI modules -->
+		<property name="order" value="100" /> 
+	</bean>
 
 	<bean class="org.springframework.web.servlet.mvc.SimpleControllerHandlerAdapter"/>
 
