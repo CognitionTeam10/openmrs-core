@@ -396,13 +396,34 @@ public class UserServiceImpl extends BaseOpenmrsService implements UserService {
 	 * @param user user that has privileges
 	 */
 	private void checkPrivileges(User user) {
-		List<String> requiredPrivs = user.getAllRoles().stream().peek(this::checkSuperUserPrivilege)
-			.map(Role::getPrivileges).filter(Objects::nonNull).flatMap(Collection::stream)
-			.map(Privilege::getPrivilege).filter(p -> !Context.hasPrivilege(p)).sorted().collect(Collectors.toList());
-		if (requiredPrivs.size() == 1) {
-			throw new APIException("User.you.must.have.privilege", new Object[] { requiredPrivs.get(0) });
-		} else if (requiredPrivs.size() > 1) {
-			throw new APIException("User.you.must.have.privileges", new Object[] { String.join(", ", requiredPrivs) });
+		Set<String> allRequiredPrivileges = new HashSet<>();
+		for (Role role : user.getAllRoles()) {
+			checkSuperUserPrivilege(role);
+			if (role.getPrivileges() != null) {
+				for (Privilege privilege : role.getPrivileges()) {
+					allRequiredPrivileges.add(privilege.getPrivilege());
+				}
+			}
+			for (Role parentRole : role.getAllParentRoles()) {
+				if (parentRole.getPrivileges() != null) {
+					for (Privilege privilege : parentRole.getPrivileges()) {
+						allRequiredPrivileges.add(privilege.getPrivilege());
+					}
+				}
+			}
+		}
+		
+		List<String> missingPrivileges = allRequiredPrivileges.stream()
+			.filter(p -> !Context.hasPrivilege(p))
+			.sorted()
+			.collect(Collectors.toList());
+		
+		if (!missingPrivileges.isEmpty()) {
+			if (missingPrivileges.size() == 1) {
+				throw new APIException("User.you.must.have.privilege", new Object[] { missingPrivileges.get(0) });
+			} else {
+				throw new APIException("User.you.must.have.privileges", new Object[] { String.join(", ", missingPrivileges) });
+			}
 		}
 	}
 	
@@ -525,14 +546,30 @@ public class UserServiceImpl extends BaseOpenmrsService implements UserService {
 	 * @param role
 	 */
 	private void checkPrivileges(Role role) {
-		Optional.ofNullable(role.getPrivileges())
-			.map(p -> p.stream().filter(pr -> !Context.hasPrivilege(pr.getPrivilege())).map(Privilege::getPrivilege)
-				.distinct().collect(Collectors.joining(", ")))
-			.ifPresent(missing -> {
-				if (StringUtils.isNotBlank(missing)) {
-					throw new APIException("Role.you.must.have.privileges", new Object[] { missing });
+		Set<String> allRequiredPrivileges = new HashSet<>();
+		
+		if (role.getPrivileges() != null) {
+			for (Privilege privilege : role.getPrivileges()) {
+				allRequiredPrivileges.add(privilege.getPrivilege());
+			}
+		}
+		
+		for (Role parentRole : role.getAllParentRoles()) {
+			if (parentRole.getPrivileges() != null) {
+				for (Privilege privilege : parentRole.getPrivileges()) {
+					allRequiredPrivileges.add(privilege.getPrivilege());
 				}
-			});
+			}
+		}
+		
+		List<String> missingPrivileges = allRequiredPrivileges.stream()
+			.filter(p -> !Context.hasPrivilege(p))
+			.sorted()
+			.collect(Collectors.toList());
+		
+		if (!missingPrivileges.isEmpty()) {
+			throw new APIException("Role.you.must.have.privileges", new Object[] { String.join(", ", missingPrivileges) });
+		}
 	}
 	
 	/**

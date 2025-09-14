@@ -1231,6 +1231,126 @@ public class UserServiceTest extends BaseContextSensitiveTest {
 		}));
 		assertThat(exception.getMessage(), is("You must have the following privileges in order to assign them: another privilege"));
 	}
+
+	@Test
+	public void saveRole_shouldThrowErrorWhenCurrentUserLacksInheritedPrivilegeFromParentRole() throws IllegalAccessException {
+		Privilege parentPrivilege = new Privilege("parent privilege");
+		Privilege childPrivilege = new Privilege("child privilege");
+		
+		Role parentRole = new Role("parent role");
+		parentRole.addPrivilege(parentPrivilege);
+		
+		Role childRole = new Role("child role");
+		childRole.addPrivilege(childPrivilege);
+		childRole.getInheritedRoles().add(parentRole);
+		
+		Role currentUserRole = new Role("current user role");
+		currentUserRole.addPrivilege(new Privilege(PrivilegeConstants.MANAGE_ROLES));
+		currentUserRole.addPrivilege(childPrivilege);
+
+		User currentUser = new User();
+		currentUser.addRole(currentUserRole);
+
+		APIException exception = assertThrows(APIException.class, () -> withCurrentUserAs(currentUser, () -> {
+			Role newRole = new Role("new role");
+			newRole.getInheritedRoles().add(childRole);
+			userService.saveRole(newRole);
+		}));
+		assertThat(exception.getMessage(), containsString("parent privilege"));
+	}
+
+	@Test
+	public void createUser_shouldThrowErrorWhenCurrentUserLacksInheritedPrivilegeFromUserRole() throws IllegalAccessException {
+		Privilege parentPrivilege = new Privilege("parent privilege");
+		Privilege childPrivilege = new Privilege("child privilege");
+		
+		Role parentRole = new Role("parent role");
+		parentRole.addPrivilege(parentPrivilege);
+		
+		Role childRole = new Role("child role");
+		childRole.addPrivilege(childPrivilege);
+		childRole.getInheritedRoles().add(parentRole);
+		
+		Role currentUserRole = new Role("current user role");
+		currentUserRole.addPrivilege(new Privilege("Add Users"));
+		currentUserRole.addPrivilege(new Privilege(PrivilegeConstants.GET_GLOBAL_PROPERTIES));
+		currentUserRole.addPrivilege(childPrivilege);
+
+		User currentUser = new User();
+		currentUser.addRole(currentUserRole);
+
+		APIException exception = assertThrows(APIException.class, () -> withCurrentUserAs(currentUser, () -> {
+			User newUser = new User();
+			newUser.setPerson(new Person());
+			newUser.addName(new PersonName("Test", "A", "User"));
+			newUser.setUsername("testuser");
+			newUser.getPerson().setGender("M");
+			newUser.addRole(childRole);
+			userService.createUser(newUser, "Password123");
+		}));
+		assertThat(exception.getMessage(), containsString("parent privilege"));
+	}
+
+	@Test
+	public void saveRole_shouldAllowRoleWithInheritedPrivilegesWhenCurrentUserHasAllPrivileges() throws IllegalAccessException {
+		Privilege parentPrivilege = new Privilege("parent privilege");
+		Privilege childPrivilege = new Privilege("child privilege");
+		
+		Role parentRole = new Role("parent role");
+		parentRole.addPrivilege(parentPrivilege);
+		
+		Role childRole = new Role("child role");
+		childRole.addPrivilege(childPrivilege);
+		childRole.getInheritedRoles().add(parentRole);
+		
+		Role currentUserRole = new Role("current user role");
+		currentUserRole.addPrivilege(new Privilege(PrivilegeConstants.MANAGE_ROLES));
+		currentUserRole.addPrivilege(parentPrivilege);
+		currentUserRole.addPrivilege(childPrivilege);
+
+		User currentUser = new User();
+		currentUser.addRole(currentUserRole);
+
+		withCurrentUserAs(currentUser, () -> {
+			Role newRole = new Role("new role");
+			newRole.getInheritedRoles().add(childRole);
+			Role savedRole = userService.saveRole(newRole);
+			assertNotNull(savedRole);
+		});
+	}
+
+	@Test
+	public void createUser_shouldAllowUserWithInheritedPrivilegesWhenCurrentUserHasAllPrivileges() throws IllegalAccessException {
+		Privilege parentPrivilege = new Privilege("parent privilege");
+		Privilege childPrivilege = new Privilege("child privilege");
+		
+		Role parentRole = new Role("parent role");
+		parentRole.addPrivilege(parentPrivilege);
+		
+		Role childRole = new Role("child role");
+		childRole.addPrivilege(childPrivilege);
+		childRole.getInheritedRoles().add(parentRole);
+		
+		Role currentUserRole = new Role("current user role");
+		currentUserRole.addPrivilege(new Privilege("Add Users"));
+		currentUserRole.addPrivilege(new Privilege(PrivilegeConstants.GET_GLOBAL_PROPERTIES));
+		currentUserRole.addPrivilege(parentPrivilege);
+		currentUserRole.addPrivilege(childPrivilege);
+
+		User currentUser = new User();
+		currentUser.addRole(currentUserRole);
+
+		withCurrentUserAs(currentUser, () -> {
+			User newUser = new User();
+			newUser.setPerson(new Person());
+			newUser.addName(new PersonName("Test", "A", "User"));
+			newUser.setUsername("testuser");
+			newUser.getPerson().setGender("M");
+			newUser.addRole(childRole);
+			User savedUser = userService.createUser(newUser, "Password123");
+			assertNotNull(savedUser);
+		});
+	}
 	
 	/**
 	 * @see UserService#getUsersByPerson(Person,null)

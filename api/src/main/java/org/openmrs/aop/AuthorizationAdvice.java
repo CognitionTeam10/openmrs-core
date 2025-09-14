@@ -146,6 +146,6 @@ public class AuthorizationAdvice implements MethodBeforeAdvice {
 	 */
 	private void throwUnauthorized(User user, Method method) {
 		log.debug(USER_IS_NOT_AUTHORIZED_TO_ACCESS, user, method.getName());
-		throw new APIAuthenticationException(Context.getMessageSourceService().getMessage("error.aunthenticationRequired"));
+		throw new APIAuthenticationException(Context.getMessageSourceService().getMessage("error.authenticationRequired"));
 	}
 }
