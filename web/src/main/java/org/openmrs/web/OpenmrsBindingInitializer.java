@@ -132,6 +132,9 @@ public class OpenmrsBindingInitializer implements WebBindingInitializer {
 		wdb.registerCustomEditor(VisitType.class, new VisitTypeEditor());
 		wdb.registerCustomEditor(Visit.class, new VisitEditor());
 		
+		// Ensure proper error message resolution for validation errors
+		// This helps UI modules access validation error messages properly
+		wdb.setMessageCodesResolver(new org.springframework.validation.DefaultMessageCodesResolver());
 	}
 	
 }
