@@ -16,6 +16,7 @@ import org.openmrs.Encounter;
 import org.openmrs.Order;
 import org.openmrs.OrderType;
 import org.openmrs.annotation.Handler;
+import org.openmrs.api.context.Context;
 import org.springframework.validation.Errors;
 import org.springframework.validation.ValidationUtils;
 import org.springframework.validation.Validator;
@@ -68,19 +69,19 @@ public class OrderValidator implements Validator {
 	public void validate(Object obj, Errors errors) {
 		Order order = (Order) obj;
 		if (order == null) {
-			errors.reject("error.general");
+			errors.reject(getLocalizedMessage("error.general"));
 		} else {
 			// for the following elements Order.hbm.xml says: not-null="true"
-			ValidationUtils.rejectIfEmpty(errors, "voided", "error.null");
+			ValidationUtils.rejectIfEmpty(errors, "voided", getLocalizedMessage("error.null"));
 			//For DrugOrders, the api will set the concept to drug.concept
 			if (!DrugOrder.class.isAssignableFrom(order.getClass())) {
-				ValidationUtils.rejectIfEmpty(errors, "concept", "Concept.noConceptSelected");
+				ValidationUtils.rejectIfEmpty(errors, "concept", getLocalizedMessage("Concept.noConceptSelected"));
 			}
-			ValidationUtils.rejectIfEmpty(errors, "patient", "error.null");
-			ValidationUtils.rejectIfEmpty(errors, "encounter", "error.null");
-			ValidationUtils.rejectIfEmpty(errors, "orderer", "error.null");
-			ValidationUtils.rejectIfEmpty(errors, "urgency", "error.null");
-			ValidationUtils.rejectIfEmpty(errors, "action", "error.null");
+			ValidationUtils.rejectIfEmpty(errors, "patient", getLocalizedMessage("error.null"));
+			ValidationUtils.rejectIfEmpty(errors, "encounter", getLocalizedMessage("error.null"));
+			ValidationUtils.rejectIfEmpty(errors, "orderer", getLocalizedMessage("error.null"));
+			ValidationUtils.rejectIfEmpty(errors, "urgency", getLocalizedMessage("error.null"));
+			ValidationUtils.rejectIfEmpty(errors, "action", getLocalizedMessage("error.null"));
 			
 			validateSamePatientInOrderAndEncounter(order, errors);
 			validateOrderTypeClass(order, errors);
@@ -97,7 +98,7 @@ public class OrderValidator implements Validator {
 	private void validateOrderTypeClass(Order order, Errors errors) {
 		OrderType orderType = order.getOrderType();
 		if (orderType != null && !orderType.getJavaClass().isAssignableFrom(order.getClass())) {
-			errors.rejectValue("orderType", "Order.error.orderTypeClassMismatchesOrderClass");
+			errors.rejectValue("orderType", getLocalizedMessage("Order.error.orderTypeClassMismatchesOrderClass"));
 		}
 	}
 	
@@ -105,23 +106,23 @@ public class OrderValidator implements Validator {
 		Date dateActivated = order.getDateActivated();
 		if (dateActivated != null) {
 			if (dateActivated.after(new Date())) {
-				errors.rejectValue("dateActivated", "Order.error.dateActivatedInFuture");
+				errors.rejectValue("dateActivated", getLocalizedMessage("Order.error.dateActivatedInFuture"));
 				return;
 			}
 			Date dateStopped = order.getDateStopped();
 			if (dateStopped != null && dateActivated.after(dateStopped)) {
-				errors.rejectValue("dateActivated", "Order.error.dateActivatedAfterDiscontinuedDate");
-				errors.rejectValue("dateStopped", "Order.error.dateActivatedAfterDiscontinuedDate");
+				errors.rejectValue("dateActivated", getLocalizedMessage("Order.error.dateActivatedAfterDiscontinuedDate"));
+				errors.rejectValue("dateStopped", getLocalizedMessage("Order.error.dateActivatedAfterDiscontinuedDate"));
 			}
 			Date autoExpireDate = order.getAutoExpireDate();
 			if (autoExpireDate != null && dateActivated.after(autoExpireDate)) {
-				errors.rejectValue("dateActivated", "Order.error.dateActivatedAfterAutoExpireDate");
-				errors.rejectValue("autoExpireDate", "Order.error.dateActivatedAfterAutoExpireDate");
+				errors.rejectValue("dateActivated", getLocalizedMessage("Order.error.dateActivatedAfterAutoExpireDate"));
+				errors.rejectValue("autoExpireDate", getLocalizedMessage("Order.error.dateActivatedAfterAutoExpireDate"));
 			}
 			Encounter encounter = order.getEncounter();
 			if (encounter != null && encounter.getEncounterDatetime() != null
 			        && encounter.getEncounterDatetime().after(dateActivated)) {
-				errors.rejectValue("dateActivated", "Order.error.encounterDatetimeAfterDateActivated");
+				errors.rejectValue("dateActivated", getLocalizedMessage("Order.error.encounterDatetimeAfterDateActivated"));
 			}
 		}
 	}
@@ -129,7 +130,7 @@ public class OrderValidator implements Validator {
 	private void validateSamePatientInOrderAndEncounter(Order order, Errors errors) {
 		if (order.getEncounter() != null && order.getPatient() != null
 				&& !order.getEncounter().getPatient().equals(order.getPatient())) {
-			errors.rejectValue("encounter", "Order.error.encounterPatientMismatch");
+			errors.rejectValue("encounter", getLocalizedMessage("Order.error.encounterPatientMismatch"));
 		}
 	}
 	
@@ -137,22 +138,26 @@ public class OrderValidator implements Validator {
 		boolean isUrgencyOnScheduledDate = (order.getUrgency() != null && order.getUrgency().equals(
 		    Order.Urgency.ON_SCHEDULED_DATE));
 		if (order.getScheduledDate() != null && !isUrgencyOnScheduledDate) {
-			errors.rejectValue("urgency", "Order.error.urgencyNotOnScheduledDate");
+			errors.rejectValue("urgency", getLocalizedMessage("Order.error.urgencyNotOnScheduledDate"));
 		}
 		if (isUrgencyOnScheduledDate && order.getScheduledDate() == null) {
-			errors.rejectValue("scheduledDate", "Order.error.scheduledDateNullForOnScheduledDateUrgency");
+			errors.rejectValue("scheduledDate", getLocalizedMessage("Order.error.scheduledDateNullForOnScheduledDateUrgency"));
 		}
 	}
 	
 	private void validateOrderGroupEncounter(Order order, Errors errors) {
 		if (order.getOrderGroup() != null && !(order.getEncounter().equals(order.getOrderGroup().getEncounter()))) {
-			errors.rejectValue("encounter", "Order.error.orderEncounterAndOrderGroupEncounterMismatch");
+			errors.rejectValue("encounter", getLocalizedMessage("Order.error.orderEncounterAndOrderGroupEncounterMismatch"));
 		}
 	}
 	
 	private void validateOrderGroupPatient(Order order, Errors errors) {
 		if (order.getOrderGroup() != null && !(order.getPatient().equals(order.getOrderGroup().getPatient()))) {
-			errors.rejectValue("patient", "Order.error.orderPatientAndOrderGroupPatientMismatch");
+			errors.rejectValue("patient", getLocalizedMessage("Order.error.orderPatientAndOrderGroupPatientMismatch"));
 		}
+	}
+	
+	private String getLocalizedMessage(String messageKey) {
+		return Context.getMessageSourceService().getMessage(messageKey, null, Context.getLocale());
 	}
 }

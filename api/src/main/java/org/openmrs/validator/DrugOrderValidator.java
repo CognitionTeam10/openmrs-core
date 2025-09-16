@@ -83,23 +83,23 @@ public class DrugOrderValidator extends OrderValidator implements Validator {
 		
 		DrugOrder order = (DrugOrder) obj;
 		if (order == null) {
-			errors.reject("error.general");
+			errors.reject(getLocalizedMessage("error.general"));
 		} else {
 			// for the following elements Order.hbm.xml says: not-null="true"
-			ValidationUtils.rejectIfEmpty(errors, "asNeeded", "error.null");
+			ValidationUtils.rejectIfEmpty(errors, "asNeeded", getLocalizedMessage("error.null"));
 			if (order.getAction() != Order.Action.DISCONTINUE) {
-				ValidationUtils.rejectIfEmpty(errors, "dosingType", "error.null");
+				ValidationUtils.rejectIfEmpty(errors, "dosingType", getLocalizedMessage("error.null"));
 			}
 			if (!order.isNonCodedDrug()) {
 				if (order.getDrug() == null || order.getDrug().getConcept() == null) {
-					ValidationUtils.rejectIfEmpty(errors, "concept", "error.null");
+					ValidationUtils.rejectIfEmpty(errors, "concept", getLocalizedMessage("error.null"));
 				}
 			}
 			
 			if (order.getConcept() != null && order.getDrug() != null && order.getDrug().getConcept() != null
 			        && !order.getDrug().getConcept().equals(order.getConcept())) {
-				errors.rejectValue("drug", "error.general");
-				errors.rejectValue("concept", "error.concept");
+				errors.rejectValue("drug", getLocalizedMessage("error.general"));
+				errors.rejectValue("concept", getLocalizedMessage("error.concept"));
 			}
 			if (order.getAction() != Order.Action.DISCONTINUE && order.getDosingType() != null) {
 				DosingInstructions dosingInstructions = order.getDosingInstructionsInstance();
@@ -123,17 +123,17 @@ public class DrugOrderValidator extends OrderValidator implements Validator {
 		if(requireDrug){
 			if(order.getConcept() != null && OpenmrsUtil.nullSafeEquals(orderService.getNonCodedDrugConcept(), order.getConcept())){
 				if(order.getDrug() == null && !order.isNonCodedDrug()){
-					errors.rejectValue("drugNonCoded", "DrugOrder.error.drugNonCodedIsRequired");
+					errors.rejectValue("drugNonCoded", getLocalizedMessage("DrugOrder.error.drugNonCodedIsRequired"));
 				}
 				else if(order.getDrug() != null){
-					errors.rejectValue("concept", "DrugOrder.error.onlyOneOfDrugOrNonCodedShouldBeSet");
+					errors.rejectValue("concept", getLocalizedMessage("DrugOrder.error.onlyOneOfDrugOrNonCodedShouldBeSet"));
 				}
 			}else{
 				if(order.getDrug() == null && !order.isNonCodedDrug()){
-					errors.rejectValue("drug", "DrugOrder.error.drugIsRequired");
+					errors.rejectValue("drug", getLocalizedMessage("DrugOrder.error.drugIsRequired"));
 				}
 				else if(order.getDrug() != null && order.isNonCodedDrug()){
-					errors.rejectValue("concept", "DrugOrder.error.onlyOneOfDrugOrNonCodedShouldBeSet");
+					errors.rejectValue("concept", getLocalizedMessage("DrugOrder.error.onlyOneOfDrugOrNonCodedShouldBeSet"));
 				}
 			}
 		}
@@ -145,21 +145,21 @@ public class DrugOrderValidator extends OrderValidator implements Validator {
 			boolean requireQuantity = Context.getAdministrationService().getGlobalPropertyValue(
 				OpenmrsConstants.GLOBAL_PROPERTY_DRUG_ORDER_REQUIRE_OUTPATIENT_QUANTITY, true);
 			if (requireQuantity) {
-				ValidationUtils.rejectIfEmpty(errors, "quantity", "DrugOrder.error.quantityIsNullForOutPatient");
-				ValidationUtils.rejectIfEmpty(errors, "numRefills", "DrugOrder.error.numRefillsIsNullForOutPatient");
+				ValidationUtils.rejectIfEmpty(errors, "quantity", getLocalizedMessage("DrugOrder.error.quantityIsNullForOutPatient"));
+				ValidationUtils.rejectIfEmpty(errors, "numRefills", getLocalizedMessage("DrugOrder.error.numRefillsIsNullForOutPatient"));
 			}
 		}
 	}
 	
 	private void validatePairedFields(DrugOrder order, Errors errors) {
 		if (order.getDose() != null) {
-			ValidationUtils.rejectIfEmpty(errors, "doseUnits", "DrugOrder.error.doseUnitsRequiredWithDose");
+			ValidationUtils.rejectIfEmpty(errors, "doseUnits", getLocalizedMessage("DrugOrder.error.doseUnitsRequiredWithDose"));
 		}
 		if (order.getQuantity() != null) {
-			ValidationUtils.rejectIfEmpty(errors, "quantityUnits", "DrugOrder.error.quantityUnitsRequiredWithQuantity");
+			ValidationUtils.rejectIfEmpty(errors, "quantityUnits", getLocalizedMessage("DrugOrder.error.quantityUnitsRequiredWithQuantity"));
 		}
 		if (order.getDuration() != null) {
-			ValidationUtils.rejectIfEmpty(errors, "durationUnits", "DrugOrder.error.durationUnitsRequiredWithDuration");
+			ValidationUtils.rejectIfEmpty(errors, "durationUnits", getLocalizedMessage("DrugOrder.error.durationUnitsRequiredWithDuration"));
 		}
 	}
 	
@@ -168,29 +168,33 @@ public class DrugOrderValidator extends OrderValidator implements Validator {
 		if (order.getDoseUnits() != null) {
 			List<Concept> drugDosingUnits = orderService.getDrugDosingUnits();
 			if (!drugDosingUnits.contains(order.getDoseUnits())) {
-				errors.rejectValue("doseUnits", "DrugOrder.error.notAmongAllowedConcepts");
+				errors.rejectValue("doseUnits", getLocalizedMessage("DrugOrder.error.notAmongAllowedConcepts"));
 			}
 		}
 		if (order.getQuantityUnits() != null) {
 			List<Concept> drugDispensingUnits = orderService.getDrugDispensingUnits();
 			if (!drugDispensingUnits.contains(order.getQuantityUnits())) {
-				errors.rejectValue("quantityUnits", "DrugOrder.error.notAmongAllowedConcepts");
+				errors.rejectValue("quantityUnits", getLocalizedMessage("DrugOrder.error.notAmongAllowedConcepts"));
 			}
 		}
 		if (order.getDurationUnits() != null) {
 			List<Concept> drugDurationUnits = orderService.getDurationUnits();
 			if (!drugDurationUnits.contains(order.getDurationUnits())) {
-				errors.rejectValue("durationUnits", "DrugOrder.error.notAmongAllowedConcepts");
+				errors.rejectValue("durationUnits", getLocalizedMessage("DrugOrder.error.notAmongAllowedConcepts"));
 			}
 			if (Duration.getCode(order.getDurationUnits()) == null) {
-				errors.rejectValue("durationUnits", "DrugOrder.error.durationUnitsNotMappedToSnomedCtDurationCode");
+				errors.rejectValue("durationUnits", getLocalizedMessage("DrugOrder.error.durationUnitsNotMappedToSnomedCtDurationCode"));
 			}
 		}
 		if (order.getRoute() != null) {
 			List<Concept> routes = orderService.getDrugRoutes();
 			if (!routes.contains(order.getRoute())) {
-				errors.rejectValue("route", "DrugOrder.error.routeNotAmongAllowedConcepts");
+				errors.rejectValue("route", getLocalizedMessage("DrugOrder.error.routeNotAmongAllowedConcepts"));
 			}
 		}
+	}
+	
+	private String getLocalizedMessage(String messageKey) {
+		return Context.getMessageSourceService().getMessage(messageKey, null, Context.getLocale());
 	}
 }
